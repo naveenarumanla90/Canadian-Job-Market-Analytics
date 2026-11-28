@@ -1,0 +1,14 @@
+# Local Python environment and cache
+.venv/
+__pycache__/
+
+# Personal PyCharm settings
+.idea/
+
+# Downloaded source data and local databases
+data/
+*.duckdb
+*.duckdb.wal
+
+# Local secrets
+.env
