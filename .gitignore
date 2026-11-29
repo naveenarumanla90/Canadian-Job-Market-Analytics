@@ -7,6 +7,7 @@ __pycache__/
 
 # Downloaded source data and local databases
 data/
+exports/
 *.duckdb
 *.duckdb.wal
 
