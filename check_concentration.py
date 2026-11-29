@@ -32,6 +32,7 @@ with duckdb.connect(str(database_file), read_only=True) as con:
             job_title,
             city,
             province,
+            salary_per,
             salary_minimum,
             salary_maximum,
             external_indicator,
