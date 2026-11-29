@@ -46,7 +46,8 @@ EXPORTS = {
             salary_quality_flag,
             salary_usable_for_pay,
             location_rows_in_ad,
-            is_multilocation_ad
+            is_multilocation_ad,
+            is_large_batch
         FROM clean_job_postings
         ORDER BY snapshot_id
     """,
@@ -60,6 +61,7 @@ EXPORTS = {
             distinct_provinces,
             distinct_cities,
             location_rows,
+            is_large_batch,
             vacancies,
             salary_per,
             salary_minimum,
@@ -125,6 +127,15 @@ EXPORTS = {
             FROM ad_postings
         UNION ALL SELECT 'Multi-location ads',
             COUNT(*) FILTER (WHERE location_rows > 1) FROM ad_postings
+        UNION ALL SELECT 'Large batch ads (>20 rows)',
+            COUNT(*) FILTER (WHERE is_large_batch) FROM ad_postings
+        UNION ALL SELECT 'Rows inside large batch ads (%)',
+            ROUND(100.0 * COUNT(*) FILTER (WHERE is_large_batch) / COUNT(*), 1)
+            FROM clean_job_postings
+        UNION ALL SELECT 'Vacancies inside large batch ads (%)',
+            ROUND(100.0 * SUM(vacancy_count) FILTER (WHERE is_large_batch)
+                  / SUM(vacancy_count), 1)
+            FROM clean_job_postings
         UNION ALL SELECT 'Largest ad (location rows)', MAX(location_rows)
             FROM ad_postings
         UNION ALL SELECT 'Total reported vacancies', SUM(vacancy_count)

@@ -125,7 +125,10 @@ with duckdb.connect(str(DATABASE_FILE)) as con:
             COALESCE(r.analytics_scope, 'Not analytics') AS analytics_scope,
             COUNT(*) OVER (PARTITION BY f.ad_signature)  AS location_rows_in_ad,
             COUNT(*) OVER (PARTITION BY f.ad_signature) > 1
-                                                         AS is_multilocation_ad
+                                                         AS is_multilocation_ad,
+            -- Large batch = one ad template copied to more than 20 locations
+            COUNT(*) OVER (PARTITION BY f.ad_signature) > 20
+                                                         AS is_large_batch
         FROM flagged AS f
         LEFT JOIN ref_analytics_occupations AS r
             ON f.noc21_code = r.noc21_code
@@ -149,6 +152,7 @@ with duckdb.connect(str(DATABASE_FILE)) as con:
             ANY_VALUE(salary_quality_flag)   AS salary_quality_flag,
             ANY_VALUE(salary_usable_for_pay) AS salary_usable_for_pay,
             COUNT(*)                         AS location_rows,
+            COUNT(*) > 20                    AS is_large_batch,
             COUNT(DISTINCT city)             AS distinct_cities,
             COUNT(DISTINCT province)         AS distinct_provinces,
             CASE WHEN COUNT(DISTINCT province) = 1
@@ -180,6 +184,18 @@ with duckdb.connect(str(DATABASE_FILE)) as con:
         FROM ad_postings
         UNION ALL
         SELECT 'Total vacancies', SUM(vacancy_count)::VARCHAR, '126074'
+        FROM clean_job_postings
+        UNION ALL
+        SELECT 'Large batch ads (>20 rows)',
+               COUNT(*) FILTER (WHERE is_large_batch)::VARCHAR, '55'
+        FROM ad_postings
+        UNION ALL
+        SELECT 'Rows inside large batch ads',
+               COUNT(*) FILTER (WHERE is_large_batch)::VARCHAR, '7327'
+        FROM clean_job_postings
+        UNION ALL
+        SELECT 'Vacancies inside large batch ads',
+               SUM(vacancy_count) FILTER (WHERE is_large_batch)::VARCHAR, '20543'
         FROM clean_job_postings
         UNION ALL
         SELECT 'Largest ad: location rows', MAX(location_rows)::VARCHAR,
